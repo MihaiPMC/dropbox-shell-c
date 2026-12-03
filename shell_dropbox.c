@@ -8,7 +8,7 @@
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
-#define DBXCLI_PATH "./dbxcli"
+#define DBXCLI_LOCAL_PATH "./dbxcli"
 
 // Verifică dacă fișierul există local (Cerință Proiect 2)
 static int este_fisier_local(const char *cale) {
@@ -21,11 +21,15 @@ static int se_termina_cu_slash(const char *cale) {
     return (n > 0 && cale[n - 1] == '/');
 }
 
-// Execuție prin fork și execv (Sisteme de Operare)
+// Execută comanda într-un proces copil.
 static void executa_proces_dbx(char *const *args) {
     pid_t pid = fork();
     if (pid == 0) {
-        execv(DBXCLI_PATH, args);
+        if (access(DBXCLI_LOCAL_PATH, X_OK) == 0) {
+            execv(DBXCLI_LOCAL_PATH, args);
+        } else {
+            execvp(args[0], args);
+        }
         perror("Eroare la executia dbxcli");
         _exit(EXIT_FAILURE);
     } else if (pid > 0) {
@@ -54,7 +58,7 @@ int main(void) {
         if (strlen(linie) == 0) continue;
 
         int i = 0;
-        args[i++] = DBXCLI_PATH;
+        args[i++] = "dbxcli";
 
         token = strtok(linie, " \t");
         if (token == NULL) continue;
@@ -115,7 +119,7 @@ int main(void) {
         }
 
         args[i] = NULL; 
-        executa_dbxcli(args);
+        executa_proces_dbx(args);
     }
     return 0;
 }
